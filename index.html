@@ -40,12 +40,11 @@ footer{background:var(--navy);color:#fff;margin-top:40px;padding:24px 0;font-siz
 <nav id="nav"></nav>
 <div class="brk"><span id="brk"></span></div>
 <main class="w" id="app"></main>
-<footer><div class="w"><b style="font-size:18px">FAKTANTARA</b><br>Fakta Terungkap, Informasi Tersampaikan.<br><br>Tentang Kami · Kontak Redaksi · Kebijakan Privasi<br>© 2026 FAKTANTARA. Berita berlabel DEMO adalah konten demonstrasi, bukan berita aktual.</div></footer>
+<footer><div class="w"><b style="font-size:18px">FAKTANTARA</b><br>Fakta Terungkap, Informasi Tersampaikan.<br><br>Tentang Kami · Kontak Redaksi · Kebijakan Privasi<br>© 2026 FAKTANTARA.</div></footer>
 <script>
 const U="https://hlhgoykshdxrloiuzzmp.supabase.co",K="sb_publishable_LlwudV9gARLbXffBpJhTgw_0zuwcY12";
 const CATS=["Nasional","Politik","Ekonomi","Bisnis","Pendidikan","Teknologi","Daerah","Lifestyle","Olahraga","Hiburan"];
-const TXT="Ini adalah konten demonstrasi FAKTANTARA untuk menguji tampilan. Teks ini bukan berita sungguhan dan tidak memuat fakta apa pun.";
-const DEMO=CATS.slice(0,4).map((c,i)=>({id:"d"+i,demo:1,title:"DEMO: Contoh judul berita "+c,sub:"Konten demonstrasi, bukan berita aktual.",cat:c,author:"Redaksi Demo",t:Date.now()-(i+1)*864e5*30,body:TXT}));
+const DEMO=[];
 let S=null,ED=false,REAL=[],cat="",q="",msg="";
 try{S=JSON.parse(localStorage.getItem("fn-s")||"null")}catch(e){}
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
@@ -62,14 +61,15 @@ function logout(exp){S=null;ED=false;try{localStorage.removeItem("fn-s")}catch(e
 async function load(){try{REAL=(await api("/rest/v1/articles?status=eq.approved&order=created_at.desc&select=*")).map(conv)}catch(e){REAL=[]}
  if(S){try{ED=(await api("/rest/v1/editors?select=user_id")).length>0}catch(e){ED=false}}render()}
 const all=()=>[...REAL,...DEMO].sort((a,b)=>b.t-a.t);
-const card=a=>`<a href="#a-${a.id}"><div class="img">${a.demo?"Ilustrasi demo":"Foto"}</div><div class="cat">${esc(a.cat)}</div><h3>${esc(a.title)}</h3><div class="meta">${when(a.t)}</div></a>`;
+const card=a=>`<a href="#a-${a.id}">${pic(a)}<div class="cat">${esc(a.cat)}</div><h3>${esc(a.title)}</h3><div class="meta">${when(a.t)}</div></a>`;
+const pic=a=>a.image_url?`<img src="${esc(a.image_url)}" alt="${esc(a.title)}" loading="lazy" style="width:100%;aspect-ratio:16/9;object-fit:cover;display:block">`:`<div class="img"></div>`;
 const paras=b=>String(b).split(/\n+/).map(p=>"<p>"+esc(p)+"</p>").join("");
 async function auth(e,mode){e.preventDefault();const f=new FormData(e.target),b={email:f.get("email"),password:f.get("password")};
  try{if(mode=="in"){setS(await api("/auth/v1/token?grant_type=password",{m:"POST",b}));msg=""}
  else{const d=await api("/auth/v1/signup",{m:"POST",b});if(d.access_token){setS(d);msg=""}else{msg="Pendaftaran berhasil. Cek email Anda untuk konfirmasi, lalu masuk.";render();return}}
  await load()}catch(er){msg=er.message;render()}}
 async function kirim(e){e.preventDefault();const f=new FormData(e.target);
- try{await api("/rest/v1/articles",{m:"POST",h:{Prefer:"return=minimal"},b:{title:f.get("title"),sub:f.get("sub"),cat:f.get("cat"),author:f.get("author"),body:f.get("body"),status:"pending"}});msg="Berita terkirim dan menunggu persetujuan editor."}catch(er){msg=er.message}render()}
+ try{let image_url=null;const fo=f.get("foto");if(fo&&fo.size){if(fo.size>5e6)throw new Error("Foto maksimal 5 MB.");const p=S.user.id+"/"+Date.now()+"-"+fo.name.replace(/[^\w.]/g,"_");const r=await fetch(U+"/storage/v1/object/news-images/"+p,{method:"POST",headers:{apikey:K,Authorization:"Bearer "+S.access_token,"Content-Type":fo.type||"image/jpeg"},body:fo});if(!r.ok)throw new Error("Gagal mengunggah foto.");image_url=U+"/storage/v1/object/public/news-images/"+p}await api("/rest/v1/articles",{m:"POST",h:{Prefer:"return=minimal"},b:{title:f.get("title"),sub:f.get("sub"),cat:f.get("cat"),author:f.get("author"),body:f.get("body"),status:"pending",image_url}});msg="Berita terkirim dan menunggu persetujuan editor."}catch(er){msg=er.message}render()}
 async function ubah(id,status){try{await api("/rest/v1/articles?id=eq."+id,{m:"PATCH",h:{Prefer:"return=minimal"},b:{status}});await load()}catch(er){msg=er.message;render()}}
 async function hapus(id){if(!confirm("Hapus berita ini?"))return;try{await api("/rest/v1/articles?id=eq."+id,{m:"DELETE"});await load()}catch(er){msg=er.message;render()}}
 const LBL={pending:"Menunggu persetujuan",approved:"Terbit",rejected:"Ditolak"};
@@ -81,13 +81,13 @@ async function render(){
  const m=msg?`<div class="note">${esc(msg)}</div>`:"";
  if(h.startsWith("a-")){const a=all().find(x=>"a-"+x.id==h);if(!a){app.innerHTML="<p>Artikel tidak ditemukan.</p>";return}
   const rt=Math.max(1,Math.round(a.body.split(/\s+/).length/200)),sh=encodeURIComponent(a.title);
-  app.innerHTML=`<div class="meta" style="margin-top:16px">Beranda / <span class="cat">${esc(a.cat)}</span></div><h1>${esc(a.title)}</h1><p class="meta" style="font-size:16px">${esc(a.sub)}</p><p class="meta">${esc(a.author)} · ${when(a.t)} · ${rt} menit baca</p>${a.demo?'<div class="note">Konten demonstrasi, bukan berita aktual.</div>':""}<div class="img">Foto utama</div><div class="art" style="margin-top:16px">${paras(a.body)}</div><p><a href="https://wa.me/?text=${sh}"><button>WhatsApp</button></a> <a href="https://twitter.com/intent/tweet?text=${sh}"><button>X</button></a> <a href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(location.href)}"><button>Facebook</button></a></p>`;return}
+  app.innerHTML=`<div class="meta" style="margin-top:16px">Beranda / <span class="cat">${esc(a.cat)}</span></div><h1>${esc(a.title)}</h1><p class="meta" style="font-size:16px">${esc(a.sub)}</p><p class="meta">${esc(a.author)} · ${when(a.t)} · ${rt} menit baca</p>${pic(a)}<div class="art" style="margin-top:16px">${paras(a.body)}</div><p><a href="https://wa.me/?text=${sh}"><button>WhatsApp</button></a> <a href="https://twitter.com/intent/tweet?text=${sh}"><button>X</button></a> <a href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(location.href)}"><button>Facebook</button></a></p>`;return}
  if(h=="tulis"){
   if(!S){app.innerHTML=`<h2>Masuk atau daftar</h2>${m}<form class="f" id="fa"><input name="email" type="email" placeholder="Email" required><input name="password" type="password" placeholder="Password (minimal 6 karakter)" minlength="6" required><div style="display:flex;gap:8px"><button class="p" id="bi">Masuk</button><button id="bd" type="button">Daftar</button></div></form>`;
    const fa=document.getElementById("fa");fa.onsubmit=e=>auth(e,"in");document.getElementById("bd").onclick=()=>{if(fa.reportValidity())auth({preventDefault(){},target:fa},"up")};return}
   app.innerHTML=`<h2>Redaksi</h2>${m}<p class="meta">Masuk sebagai ${esc(S.user.email)}${ED?" (editor)":""}. <button onclick="logout()">Keluar</button> ${ED?'<a href="#antrean"><button class="p">Antrean persetujuan</button></a>':""}</p>
   <div class="note">Berita Anda akan ditinjau editor sebelum tampil di website.</div>
-  <form class="f" onsubmit="kirim(event)"><input name="title" placeholder="Judul" required><input name="sub" placeholder="Subjudul"><select name="cat">${CATS.map(c=>`<option>${c}</option>`).join("")}</select><input name="author" placeholder="Nama penulis" required><textarea name="body" placeholder="Isi berita (pisahkan paragraf dengan baris kosong)" required></textarea><button class="p">Kirim untuk ditinjau</button></form><h2>Tulisan saya</h2><div id="mine">Memuat...</div>`;
+  <form class="f" onsubmit="kirim(event)"><input name="title" placeholder="Judul" required><input name="sub" placeholder="Subjudul"><select name="cat">${CATS.map(c=>`<option>${c}</option>`).join("")}</select><input name="author" placeholder="Nama penulis" required><label class="meta">Foto utama (opsional, maksimal 5 MB)</label><input name="foto" type="file" accept="image/*"><textarea name="body" placeholder="Isi berita (pisahkan paragraf dengan baris kosong)" required></textarea><button class="p">Kirim untuk ditinjau</button></form><h2>Tulisan saya</h2><div id="mine">Memuat...</div>`;
   try{const l=await api("/rest/v1/articles?user_id=eq."+S.user.id+"&order=created_at.desc&select=id,title,status");
    document.getElementById("mine").innerHTML=l.length?l.map(a=>`<div class="row"><b>${esc(a.title)}</b><br><span class="st">${LBL[a.status]||a.status}</span> <button onclick="hapus('${a.id}')">Hapus</button></div>`).join(""):"<p class='meta'>Belum ada tulisan.</p>"}catch(er){document.getElementById("mine").textContent=er.message}
   return}
@@ -99,8 +99,8 @@ async function render(){
   return}
  let l=all();if(cat)l=l.filter(a=>a.cat==cat);
  const s=q.toLowerCase();if(s)l=l.filter(a=>(a.title+a.body+a.author+a.cat).toLowerCase().includes(s));
- if(!l.length){app.innerHTML="<h2>Hasil</h2><p>Tidak ada berita yang cocok. Coba kata kunci atau kategori lain.</p>";return}
- app.innerHTML=`${m}<div class="note">Berita berlabel DEMO adalah konten demonstrasi, bukan berita aktual.</div><div class="hero"><a href="#a-${l[0].id}"><div class="img">Foto utama</div><div class="cat">${esc(l[0].cat)}</div><h1>${esc(l[0].title)}</h1><p>${esc(l[0].sub)}</p></a><div><h2 style="margin-top:0">Terbaru</h2>${l.slice(1,5).map(a=>`<p><a href="#a-${a.id}"><b>${esc(a.title)}</b></a></p>`).join("")}</div></div><h2>${cat||"Berita terkini"}</h2><div class="g">${l.slice(1).map(card).join("")}</div>`;
+ if(!l.length){app.innerHTML="<h2>Hasil</h2><p>${REAL.length?"Tidak ada berita yang cocok. Coba kata kunci atau kategori lain.":"Belum ada berita yang tayang. Redaksi sedang menyiapkan berita pertama."}</p>";return}
+ app.innerHTML=`${m}<div class="hero"><a href="#a-${l[0].id}">${pic(l[0])}<div class="cat">${esc(l[0].cat)}</div><h1>${esc(l[0].title)}</h1><p>${esc(l[0].sub)}</p></a><div><h2 style="margin-top:0">Terbaru</h2>${l.slice(1,5).map(a=>`<p><a href="#a-${a.id}"><b>${esc(a.title)}</b></a></p>`).join("")}</div></div><h2>${cat||"Berita terkini"}</h2><div class="g">${l.slice(1).map(card).join("")}</div>`;
  msg="";
 }
 document.getElementById("dt").textContent=new Date().toLocaleDateString("id-ID",{dateStyle:"full"});
