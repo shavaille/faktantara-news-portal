@@ -72,6 +72,17 @@ async function kirim(e){e.preventDefault();const f=new FormData(e.target);
  try{let image_url=null;const fo=f.get("foto");if(fo&&fo.size){if(fo.size>5e6)throw new Error("Foto maksimal 5 MB.");const p=S.user.id+"/"+Date.now()+"-"+fo.name.replace(/[^\w.]/g,"_");const r=await fetch(U+"/storage/v1/object/news-images/"+p,{method:"POST",headers:{apikey:K,Authorization:"Bearer "+S.access_token,"Content-Type":fo.type||"image/jpeg"},body:fo});if(!r.ok)throw new Error("Gagal mengunggah foto.");image_url=U+"/storage/v1/object/public/news-images/"+p}await api("/rest/v1/articles",{m:"POST",h:{Prefer:"return=minimal"},b:{title:f.get("title"),sub:f.get("sub"),cat:f.get("cat"),author:f.get("author"),body:f.get("body"),status:"pending",image_url}});msg="Berita terkirim dan menunggu persetujuan editor."}catch(er){msg=er.message}render()}
 async function ubah(id,status){try{await api("/rest/v1/articles?id=eq."+id,{m:"PATCH",h:{Prefer:"return=minimal"},b:{status}});await load()}catch(er){msg=er.message;render()}}
 async function hapus(id){if(!confirm("Hapus berita ini?"))return;try{await api("/rest/v1/articles?id=eq."+id,{m:"DELETE"});await load()}catch(er){msg=er.message;render()}}
+let EDIMG=null;
+async function unggah(fo){if(fo.size>5e6)throw new Error("Foto maksimal 5 MB.");const p=S.user.id+"/"+Date.now()+"-"+fo.name.replace(/[^\w.]/g,"_");const r=await fetch(U+"/storage/v1/object/news-images/"+p,{method:"POST",headers:{apikey:K,Authorization:"Bearer "+S.access_token,"Content-Type":fo.type||"image/jpeg"},body:fo});if(!r.ok)throw new Error("Gagal mengunggah foto.");return U+"/storage/v1/object/public/news-images/"+p}
+async function simpan(e,id){e.preventDefault();const f=new FormData(e.target);
+ try{let image_url=EDIMG||null;const fo=f.get("foto");if(fo&&fo.size)image_url=await unggah(fo);
+  const b={title:f.get("title"),sub:f.get("sub"),cat:f.get("cat"),author:f.get("author"),body:f.get("body"),image_url};
+  if(!ED)b.status="pending";
+  const r=await api("/rest/v1/articles?id=eq."+encodeURIComponent(id),{m:"PATCH",h:{Prefer:"return=representation"},b});
+  if(!Array.isArray(r)||!r.length)throw new Error("Perubahan ditolak. Anda tidak punya izin mengubah berita ini.");
+  location.hash=ED?"antrean":"tulis";
+  setTimeout(()=>{msg=ED?"Perubahan disimpan.":"Perubahan disimpan. Berita menunggu persetujuan editor.";render()},60);
+ }catch(er){msg=er.message;render()}}
 const LBL={pending:"Menunggu persetujuan",approved:"Terbit",rejected:"Ditolak"};
 async function render(){
  const h=location.hash.slice(1),app=document.getElementById("app");
@@ -81,7 +92,17 @@ async function render(){
  const m=msg?`<div class="note">${esc(msg)}</div>`:"";
  if(h.startsWith("a-")){const a=all().find(x=>"a-"+x.id==h);if(!a){app.innerHTML="<p>Artikel tidak ditemukan.</p>";return}
   const rt=Math.max(1,Math.round(a.body.split(/\s+/).length/200)),sh=encodeURIComponent(a.title);
-  app.innerHTML=`<div class="meta" style="margin-top:16px">Beranda / <span class="cat">${esc(a.cat)}</span></div><h1>${esc(a.title)}</h1><p class="meta" style="font-size:16px">${esc(a.sub)}</p><p class="meta">${esc(a.author)} · ${when(a.t)} · ${rt} menit baca</p>${pic(a)}<div class="art" style="margin-top:16px">${paras(a.body)}</div><p><a href="https://wa.me/?text=${sh}"><button>WhatsApp</button></a> <a href="https://twitter.com/intent/tweet?text=${sh}"><button>X</button></a> <a href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(location.href)}"><button>Facebook</button></a></p>`;return}
+  app.innerHTML=`<div class="meta" style="margin-top:16px">Beranda / <span class="cat">${esc(a.cat)}</span></div><h1>${esc(a.title)}</h1><p class="meta" style="font-size:16px">${esc(a.sub)}</p><p class="meta">${esc(a.author)} · ${when(a.t)} · ${rt} menit baca</p>${pic(a)}<div class="art" style="margin-top:16px">${paras(a.body)}</div>${ED?`<p><a href="#edit-${a.id}"><button class="p">Edit berita</button></a></p>`:""}<p><a href="https://wa.me/?text=${sh}"><button>WhatsApp</button></a> <a href="https://twitter.com/intent/tweet?text=${sh}"><button>X</button></a> <a href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(location.href)}"><button>Facebook</button></a></p>`;return}
+ if(h.startsWith("edit-")){
+  if(!S){location.hash="tulis";return}
+  const id=h.slice(5);app.innerHTML="<p>Memuat...</p>";
+  try{const r=await api("/rest/v1/articles?id=eq."+encodeURIComponent(id)+"&select=*");const a=r[0];
+   if(!a){app.innerHTML="<h2>Edit berita</h2><p>Berita tidak ditemukan atau Anda tidak punya akses.</p>";return}
+   if(!ED&&a.status=="approved"){app.innerHTML="<h2>Edit berita</h2><p>Berita yang sudah terbit hanya bisa diubah oleh editor.</p>";return}
+   EDIMG=a.image_url||null;
+   app.innerHTML=`<h2>Edit berita</h2>${m}<form class="f" onsubmit="simpan(event,'${esc(a.id)}')"><input name="title" value="${esc(a.title)}" placeholder="Judul" required><input name="sub" value="${esc(a.sub)}" placeholder="Subjudul"><select name="cat">${CATS.map(c=>`<option${c==a.cat?" selected":""}>${c}</option>`).join("")}</select><input name="author" value="${esc(a.author)}" placeholder="Nama penulis" required>${a.image_url?`<img src="${esc(a.image_url)}" alt="" style="max-width:240px;border-radius:6px">`:""}<label class="meta">${a.image_url?"Ganti foto (kosongkan jika tidak diganti)":"Foto utama (opsional, maksimal 5 MB)"}</label><input name="foto" type="file" accept="image/*"><textarea name="body" required>${esc(a.body)}</textarea><button class="p">Simpan perubahan</button></form><p><a href="${ED?"#antrean":"#tulis"}">Batal</a></p>${ED?"":'<div class="note">Setelah diubah, berita akan ditinjau ulang oleh editor.</div>'}`;
+  }catch(er){app.innerHTML="<p>"+esc(er.message)+"</p>"}
+  return}
  if(h=="tulis"){
   if(!S){app.innerHTML=`<h2>Masuk atau daftar</h2>${m}<form class="f" id="fa"><input name="email" type="email" placeholder="Email" required><input name="password" type="password" placeholder="Password (minimal 6 karakter)" minlength="6" required><div style="display:flex;gap:8px"><button class="p" id="bi">Masuk</button><button id="bd" type="button">Daftar</button></div></form>`;
    const fa=document.getElementById("fa");fa.onsubmit=e=>auth(e,"in");document.getElementById("bd").onclick=()=>{if(fa.reportValidity())auth({preventDefault(){},target:fa},"up")};return}
@@ -89,13 +110,13 @@ async function render(){
   <div class="note">Berita Anda akan ditinjau editor sebelum tampil di website.</div>
   <form class="f" onsubmit="kirim(event)"><input name="title" placeholder="Judul" required><input name="sub" placeholder="Subjudul"><select name="cat">${CATS.map(c=>`<option>${c}</option>`).join("")}</select><input name="author" placeholder="Nama penulis" required><label class="meta">Foto utama (opsional, maksimal 5 MB)</label><input name="foto" type="file" accept="image/*"><textarea name="body" placeholder="Isi berita (pisahkan paragraf dengan baris kosong)" required></textarea><button class="p">Kirim untuk ditinjau</button></form><h2>Tulisan saya</h2><div id="mine">Memuat...</div>`;
   try{const l=await api("/rest/v1/articles?user_id=eq."+S.user.id+"&order=created_at.desc&select=id,title,status");
-   document.getElementById("mine").innerHTML=l.length?l.map(a=>`<div class="row"><b>${esc(a.title)}</b><br><span class="st">${LBL[a.status]||a.status}</span> <button onclick="hapus('${a.id}')">Hapus</button></div>`).join(""):"<p class='meta'>Belum ada tulisan.</p>"}catch(er){document.getElementById("mine").textContent=er.message}
+   document.getElementById("mine").innerHTML=l.length?l.map(a=>`<div class="row"><b>${esc(a.title)}</b><br><span class="st">${LBL[a.status]||a.status}</span> ${a.status!="approved"||ED?`<a href="#edit-${a.id}"><button>Edit</button></a> `:""}<button onclick="hapus('${a.id}')">Hapus</button></div>`).join(""):"<p class='meta'>Belum ada tulisan.</p>"}catch(er){document.getElementById("mine").textContent=er.message}
   return}
  if(h=="antrean"){
   if(!ED){app.innerHTML="<h2>Antrean</h2><p>Halaman ini khusus editor.</p>";return}
   app.innerHTML=`<h2>Antrean persetujuan</h2>${m}<div id="aq">Memuat...</div>`;
   try{const l=(await api("/rest/v1/articles?status=eq.pending&order=created_at.asc&select=*"));
-   document.getElementById("aq").innerHTML=l.length?l.map(a=>`<div class="row"><div class="cat">${esc(a.cat)}</div><b>${esc(a.title)}</b><div class="meta">${esc(a.author)} · ${when(a.created_at)}</div><div class="art">${paras(a.body)}</div><button class="p" onclick="ubah('${a.id}','approved')">Setujui</button> <button onclick="ubah('${a.id}','rejected')">Tolak</button> <button onclick="hapus('${a.id}')">Hapus</button></div>`).join(""):"<p>Tidak ada berita yang menunggu. Antrean kosong.</p>"}catch(er){document.getElementById("aq").textContent=er.message}
+   document.getElementById("aq").innerHTML=l.length?l.map(a=>`<div class="row"><div class="cat">${esc(a.cat)}</div><b>${esc(a.title)}</b><div class="meta">${esc(a.author)} · ${when(a.created_at)}</div><div class="art">${paras(a.body)}</div><button class="p" onclick="ubah('${a.id}','approved')">Setujui</button> <button onclick="ubah('${a.id}','rejected')">Tolak</button> <a href="#edit-${a.id}"><button>Edit</button></a> <button onclick="hapus('${a.id}')">Hapus</button></div>`).join(""):"<p>Tidak ada berita yang menunggu. Antrean kosong.</p>"}catch(er){document.getElementById("aq").textContent=er.message}
   return}
  let l=all();if(cat)l=l.filter(a=>a.cat==cat);
  const s=q.toLowerCase();if(s)l=l.filter(a=>(a.title+a.body+a.author+a.cat).toLowerCase().includes(s));
