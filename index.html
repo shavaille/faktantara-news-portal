@@ -99,7 +99,7 @@ async function render(){
   return}
  let l=all();if(cat)l=l.filter(a=>a.cat==cat);
  const s=q.toLowerCase();if(s)l=l.filter(a=>(a.title+a.body+a.author+a.cat).toLowerCase().includes(s));
- if(!l.length){app.innerHTML="<h2>Hasil</h2><p>${REAL.length?"Tidak ada berita yang cocok. Coba kata kunci atau kategori lain.":"Belum ada berita yang tayang. Redaksi sedang menyiapkan berita pertama."}</p>";return}
+ if(!l.length){app.innerHTML=`<h2>Hasil</h2><p>${REAL.length?"Tidak ada berita yang cocok. Coba kata kunci atau kategori lain.":"Belum ada berita yang tayang. Redaksi sedang menyiapkan berita pertama."}</p>`;return}
  app.innerHTML=`${m}<div class="hero"><a href="#a-${l[0].id}">${pic(l[0])}<div class="cat">${esc(l[0].cat)}</div><h1>${esc(l[0].title)}</h1><p>${esc(l[0].sub)}</p></a><div><h2 style="margin-top:0">Terbaru</h2>${l.slice(1,5).map(a=>`<p><a href="#a-${a.id}"><b>${esc(a.title)}</b></a></p>`).join("")}</div></div><h2>${cat||"Berita terkini"}</h2><div class="g">${l.slice(1).map(card).join("")}</div>`;
  msg="";
 }
