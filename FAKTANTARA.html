@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FAKTANTARA</title>
+<meta name="claude:search" content="Portal berita digital Indonesia bernama FAKTANTARA dengan berita demonstrasi. Pembaca bisa mencari berita, memilih kategori, membaca artikel, dan menulis artikel lewat halaman redaksi. Tampilan merah dan biru tua seperti portal berita nasional, mirip situs berita online.">
+<style>
+:root{--red:#991F2B;--navy:#172B46;--bg:#fff;--gray:#F5F6F8;--ink:#202124;--mute:#5f6368;--line:#dfe1e5;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--red:#e0626f;--bg:#111826;--gray:#1b2538;--ink:#eceff4;--mute:#a4adbb;--line:#2c3a52;color-scheme:dark}}
+:root[data-theme="dark"]{--red:#e0626f;--bg:#111826;--gray:#1b2538;--ink:#eceff4;--mute:#a4adbb;--line:#2c3a52;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif}
+a{color:inherit;text-decoration:none}.w{max-width:1000px;margin:0 auto;padding:0 16px}
+.top{background:var(--navy);color:#fff;font-size:12px;padding:6px 0}.top .w{display:flex;justify-content:space-between;gap:8px}
+.hd{display:flex;justify-content:space-between;align-items:center;padding:14px 0;gap:10px}
+.logo{font-weight:800;font-size:28px;letter-spacing:-.5px;color:var(--red)}.tag{font-size:11px;color:var(--mute)}
+button,input,select,textarea{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+button{cursor:pointer}button.p{background:var(--red);color:#fff;border-color:var(--red);font-weight:600}
+nav{border-top:2px solid var(--red);border-bottom:1px solid var(--line);overflow-x:auto;white-space:nowrap}
+nav a{display:inline-block;padding:10px 12px;font-weight:600;font-size:14px}nav a.on{color:var(--red);box-shadow:inset 0 -3px var(--red)}
+.brk{background:var(--red);color:#fff;font-size:13px;padding:7px 0;overflow:hidden;white-space:nowrap}
+.brk span{display:inline-block;padding-left:100%;animation:m 30s linear infinite}@keyframes m{to{transform:translateX(-100%)}}
+@media(prefers-reduced-motion:reduce){.brk span{animation:none;padding:0}}
+.img{background:linear-gradient(135deg,var(--navy),var(--red));aspect-ratio:16/9;display:flex;align-items:flex-end;padding:10px;color:#fff;font-size:11px;opacity:.9}
+.cat{color:var(--red);font-weight:600;font-size:12px}.meta{color:var(--mute);font-size:12px}
+h1{font-size:30px;line-height:1.15;margin:.3em 0}h2{font-size:20px;border-bottom:2px solid var(--red);padding-bottom:4px;margin:28px 0 14px}h3{font-size:17px;line-height:1.25;margin:.2em 0}
+.g{display:grid;gap:18px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}.hero{display:grid;gap:20px;grid-template-columns:2fr 1fr}
+@media(max-width:700px){.hero{grid-template-columns:1fr}h1{font-size:25px}}
+.demo{background:var(--gray);border-left:3px solid var(--red);padding:8px 12px;font-size:13px;margin:14px 0}
+.art p{font-family:Georgia,serif;font-size:18px;line-height:1.75;max-width:64ch}
+form.f{display:grid;gap:10px;max-width:640px}textarea{min-height:160px}
+footer{background:var(--navy);color:#fff;margin-top:40px;padding:24px 0;font-size:13px}.x{color:var(--red);font-size:12px}
+</style>
+</head>
+<body>
+<div class="top"><div class="w"><span id="dt"></span><span>Edisi Digital</span></div></div>
+<div class="w"><div class="hd"><a href="#" onclick="cat='';q=''"><div class="logo">FAKTANTARA</div><div class="tag">Fakta Terungkap, Informasi Tersampaikan.</div></a>
+<div style="display:flex;gap:6px"><button id="th" aria-label="Ganti tema">Tema</button><a href="#tulis"><button class="p">Redaksi</button></a></div></div>
+<input id="q" placeholder="Cari judul, isi, penulis" style="width:100%;margin-bottom:10px" aria-label="Cari berita"></div>
+<nav id="nav"></nav>
+<div class="brk"><span id="brk"></span></div>
+<main class="w" id="app"></main>
+<footer><div class="w"><b style="font-size:18px">FAKTANTARA</b><br>Fakta Terungkap, Informasi Tersampaikan.<br><br>Tentang Kami · Kontak Redaksi · Kebijakan Privasi<br>© 2026 FAKTANTARA. Berita berlabel DEMO adalah konten demonstrasi, bukan berita aktual.</div></footer>
+<script>
+const CATS=["Nasional","Politik","Ekonomi","Bisnis","Pendidikan","Teknologi","Daerah","Lifestyle","Olahraga","Hiburan"];
+const TXT="Ini adalah konten demonstrasi FAKTANTARA untuk menguji tampilan. Teks ini bukan berita sungguhan dan tidak memuat fakta apa pun.\n\nGunakan halaman Redaksi untuk menulis artikel contoh Anda sendiri.";
+const DEMO=CATS.map((c,i)=>({id:"d"+i,demo:1,title:"DEMO: Contoh judul berita "+c,sub:"Konten demonstrasi, bukan berita aktual.",cat:c,author:"Redaksi Demo",t:Date.now()-i*36e5*3,views:900-i*60,body:TXT}));
+let mine=[];try{mine=JSON.parse(localStorage.getItem("fn")||"[]")}catch(e){}
+const save=()=>{try{localStorage.setItem("fn",JSON.stringify(mine))}catch(e){}};
+const all=()=>[...mine,...DEMO].sort((a,b)=>b.t-a.t);
+const esc=s=>String(s).replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
+const when=t=>new Date(t).toLocaleString("id-ID",{dateStyle:"medium",timeStyle:"short"});
+let cat="",q="";
+document.getElementById("dt").textContent=new Date().toLocaleDateString("id-ID",{dateStyle:"full"});
+const card=a=>`<a href="#a-${a.id}"><div class="img">${a.demo?"Ilustrasi demo":"Foto"}</div><div class="cat">${esc(a.cat)}</div><h3>${esc(a.title)}</h3><div class="meta">${when(a.t)}</div></a>`;
+function render(){
+ const h=location.hash.slice(1),app=document.getElementById("app");
+ document.getElementById("nav").innerHTML=`<a href="#" class="${cat?"":"on"}" onclick="cat=''">Beranda</a>`+CATS.map(c=>`<a href="#" class="${cat==c?"on":""}" onclick="cat='${c}'">${c}</a>`).join("");
+ document.getElementById("brk").textContent="BREAKING  "+all().slice(0,3).map(a=>a.title).join("  •  ");
+ if(h.startsWith("a-")){const a=all().find(x=>"a-"+x.id==h);if(!a){app.innerHTML="<p>Artikel tidak ditemukan.</p>";return}
+  a.views=(a.views||0)+1;const rt=Math.max(1,Math.round(a.body.split(/\s+/).length/200));
+  const sh=encodeURIComponent(a.title);
+  app.innerHTML=`<div class="meta" style="margin-top:16px">Beranda / <span class="cat">${esc(a.cat)}</span></div><h1>${esc(a.title)}</h1><p class="meta" style="font-size:16px">${esc(a.sub||"")}</p><p class="meta">${esc(a.author)} · ${when(a.t)} · ${rt} menit baca</p>${a.demo?'<div class="demo">Konten demonstrasi, bukan berita aktual.</div>':""}<div class="img">Foto utama</div><div class="art" style="margin-top:16px">${a.body.split(/\n+/).map(p=>"<p>"+esc(p)+"</p>").join("")}</div><p><a href="https://wa.me/?text=${sh}"><button>WhatsApp</button></a> <a href="https://twitter.com/intent/tweet?text=${sh}"><button>X</button></a> <a href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(location.href)}"><button>Facebook</button></a></p>`;return}
+ if(h=="tulis"){app.innerHTML=`<h2>Redaksi</h2><div class="demo">Artikel tersimpan hanya di browser ini. Untuk portal multi-pengguna, sambungkan Supabase pada paket proyek tadi.</div>
+ <form class="f" onsubmit="add(event)"><input name="title" placeholder="Judul" required><input name="sub" placeholder="Subjudul"><select name="cat">${CATS.map(c=>`<option>${c}</option>`).join("")}</select><input name="author" placeholder="Penulis" required><textarea name="body" placeholder="Isi berita (pisahkan paragraf dengan baris kosong)" required></textarea><button class="p">Publikasikan</button></form>
+ <h2>Artikel saya</h2>${mine.length?mine.map(a=>`<p><b>${esc(a.title)}</b> <button onclick="del('${a.id}')">Hapus</button></p>`).join(""):"<p class='meta'>Belum ada artikel. Tulis yang pertama di atas.</p>"}`;return}
+ let l=all();if(cat)l=l.filter(a=>a.cat==cat);
+ const s=q.toLowerCase();if(s)l=l.filter(a=>(a.title+a.body+a.author+a.cat).toLowerCase().includes(s));
+ if(!l.length){app.innerHTML="<h2>Hasil</h2><p>Tidak ada berita yang cocok. Coba kata kunci atau kategori lain.</p>";return}
+ const pop=[...l].sort((a,b)=>(b.views||0)-(a.views||0)).slice(0,4);
+ app.innerHTML=`<div class="demo">Berita berlabel DEMO adalah konten demonstrasi, bukan berita aktual.</div><div class="hero"><a href="#a-${l[0].id}"><div class="img">Foto utama</div><div class="cat">${esc(l[0].cat)}</div><h1>${esc(l[0].title)}</h1><p>${esc(l[0].sub||"")}</p></a><div><h2 style="margin-top:0">Terpopuler</h2>${pop.map(a=>`<p><a href="#a-${a.id}"><b>${esc(a.title)}</b></a></p>`).join("")}</div></div><h2>${cat||"Berita terkini"}</h2><div class="g">${l.slice(1).map(card).join("")}</div>`;
+}
+function add(e){e.preventDefault();const f=new FormData(e.target);mine.unshift({id:"u"+Date.now(),title:f.get("title"),sub:f.get("sub"),cat:f.get("cat"),author:f.get("author"),body:f.get("body"),t:Date.now(),views:0});save();location.hash="a-u"+mine[0].id.slice(1)}
+function del(id){mine=mine.filter(a=>a.id!=id);save();render()}
+document.getElementById("q").oninput=e=>{q=e.target.value;if(location.hash)location.hash="";render()};
+document.getElementById("th").onclick=()=>{const r=document.documentElement,d=r.dataset.theme=="dark"||(!r.dataset.theme&&matchMedia("(prefers-color-scheme:dark)").matches);r.dataset.theme=d?"light":"dark"};
+addEventListener("hashchange",render);document.addEventListener("click",e=>{if(e.target.closest("nav a"))setTimeout(render,0)});render();
+</script>
+</body>
+</html>
